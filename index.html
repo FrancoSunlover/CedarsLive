@@ -2,8 +2,18 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CEDEARs Live — Real-Time Tracker & Price Formula</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CEDEARs Pulse — Real-Time Tracker & Price Formula</title>
+  <meta name="description" content="Real-time CEDEARs price tracker in ARS with live Dólar CCL, BYMA conversion ratios, and interactive price formula breakdown." />
+  <meta name="theme-color" content="#090d16" />
+
+  <!-- Apple iOS App Store / Home Screen Metadata -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CEDEARs Pulse" />
+  <link id="apple-touch-icon-link" rel="apple-touch-icon" />
+  <link id="dynamic-manifest-link" rel="manifest" href="manifest.json" />
+
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -304,6 +314,9 @@
         <p id="footer-formula-desc" class="text-xs text-slate-400">
           Every CEDEAR tracks its underlying US share adjusted by the <span class="text-sky-300 font-medium">Dólar CCL</span> exchange rate and divided by its official <span class="text-sky-300 font-medium">BYMA Conversion Ratio</span>.
         </p>
+        <p id="footer-disclaimer" class="text-[11px] text-slate-500 pt-1">
+          Informational & educational use only. Market data may be delayed; does not constitute financial or investment advice.
+        </p>
       </div>
       <div class="px-3.5 py-2 rounded-xl bg-slate-950/90 border border-slate-800 font-mono text-xs text-sky-300 shrink-0">
         ARS = (USD × CCL) ÷ Ratio
@@ -525,6 +538,7 @@
         btnInspect: "Formula",
         footerFormulaTitle: "How Theoretical CEDEAR Prices Are Calculated",
         footerFormulaDesc: 'Every CEDEAR tracks its underlying US share adjusted by the <span class="text-sky-300 font-medium">Dólar CCL</span> exchange rate and divided by its official <span class="text-sky-300 font-medium">BYMA Conversion Ratio</span>.',
+        footerDisclaimer: "Informational & educational use only. Market data may be delayed; does not constitute financial or investment advice.",
         modalTitle: "How CEDEARs Work & Price Formula",
         modalSubtitle: "Certificados de Depósito Argentinos • Complete Breakdown",
         modalCalcBadge: "Live Calculation Inspector",
@@ -602,6 +616,7 @@
         btnInspect: "Ver Cálculo",
         footerFormulaTitle: "Cómo se Calcula el Precio Teórico de un CEDEAR",
         footerFormulaDesc: 'Cada CEDEAR sigue el valor de su acción en EE.UU. multiplicado por el <span class="text-sky-300 font-medium">Dólar CCL</span> y dividido por su <span class="text-sky-300 font-medium">Ratio de Conversión BYMA</span>.',
+        footerDisclaimer: "Uso informativo y educativo únicamente. Los datos de mercado pueden tener demora; no constituye asesoramiento financiero.",
         modalTitle: "Cómo Funcionan los CEDEARs y su Fórmula",
         modalSubtitle: "Certificados de Depósito Argentinos • Explicación Completa",
         modalCalcBadge: "Inspector de Cálculo en Vivo",
@@ -1319,6 +1334,7 @@
 
       document.getElementById("footer-formula-title").textContent = t.footerFormulaTitle;
       document.getElementById("footer-formula-desc").innerHTML = t.footerFormulaDesc;
+      document.getElementById("footer-disclaimer").textContent = t.footerDisclaimer;
 
       // Modal translations
       document.getElementById("modal-title").textContent = t.modalTitle;
@@ -1355,235 +1371,57 @@
     }
 
     // =========================================================================
-    // 6. WATCHLIST MANAGEMENT
+    // 8. PWA MANIFEST, APP ICONS & SERVICE WORKER SETUP
     // =========================================================================
-    async function addPresetCedear(symbol) {
-      if (!symbol) return;
-      const found = POPULAR_CEDEARS_CATALOG.find((c) => c.symbol === symbol);
-      if (!found) return;
+    function initPWA() {
+      try {
+        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+          <defs>
+            <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0ea5e9"/>
+              <stop offset="100%" stop-color="#4f46e5"/>
+            </linearGradient>
+          </defs>
+          <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+          <path d="M120 340 L216 244 L288 316 L392 172" fill="none" stroke="#ffffff" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M304 172 H392 V260" fill="none" stroke="#ffffff" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>`;
+        const iconUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(iconSvg);
 
-      const newItem = {
-        symbol: found.symbol,
-        name: found.name,
-        ratio: found.ratio,
-        usdPrice: found.fallbackUsd,
-        changePct: found.fallbackChange
-      };
-      state.watchlist.push(newItem);
-      saveWatchlistToStorage();
-      if (state.finnhubKey) {
-        await fetchFinnhubQuotes();
-      } else {
-        const quote = await fetchSingleYahooQuote(newItem.symbol);
-        if (quote) {
-          newItem.usdPrice = quote.price;
-          newItem.changePct = quote.changePct;
-          state.feedMode = "yahoo";
-          saveWatchlistToStorage();
-          updateStockStatusBadge();
+        const appleIcon = document.getElementById("apple-touch-icon-link");
+        if (appleIcon) appleIcon.href = iconUrl;
+
+        if ("serviceWorker" in navigator) {
+          const swCode = `
+            const CACHE_NAME = 'cedears-pulse-v1';
+            self.addEventListener('install', (e) => self.skipWaiting());
+            self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+            self.addEventListener('fetch', (e) => {
+              if (e.request.method !== 'GET') return;
+              e.respondWith(
+                fetch(e.request)
+                  .then((res) => {
+                    const copy = res.clone();
+                    caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy));
+                    return res;
+                  })
+                  .catch(() => caches.match(e.request))
+              );
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: "application/javascript" });
+          navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
         }
+      } catch (e) {
+        console.warn("PWA initialization skipped:", e);
       }
-      renderWatchlist();
-      showToast(`${found.symbol} — ${I18N[state.lang].toastAdded}`);
-    }
-
-    function toggleCustomTickerForm() {
-      const bar = document.getElementById("custom-ticker-bar");
-      bar.classList.toggle("hidden");
-    }
-
-    async function addCustomCedear() {
-      const symInput = document.getElementById("custom-symbol");
-      const nameInput = document.getElementById("custom-name");
-      const ratioInput = document.getElementById("custom-ratio");
-
-      const symbol = symInput.value.trim().toUpperCase();
-      const name = nameInput.value.trim() || `${symbol} Corp.`;
-      const ratio = parseInt(ratioInput.value, 10);
-
-      if (!symbol || isNaN(ratio) || ratio < 1) {
-        showToast(I18N[state.lang].toastInvalidKey);
-        return;
-      }
-
-      if (state.watchlist.some((w) => w.symbol === symbol)) {
-        symInput.value = "";
-        return;
-      }
-
-      const catalogMatch = POPULAR_CEDEARS_CATALOG.find((c) => c.symbol === symbol);
-      state.watchlist.push({
-        symbol,
-        name: nameInput.value.trim() ? name : (catalogMatch ? catalogMatch.name : `${symbol} Corp.`),
-        ratio,
-        usdPrice: catalogMatch ? catalogMatch.fallbackUsd : 100.00,
-        changePct: catalogMatch ? catalogMatch.fallbackChange : 0.00
-      });
-
-      symInput.value = "";
-      nameInput.value = "";
-      ratioInput.value = "";
-      document.getElementById("custom-ticker-bar").classList.add("hidden");
-      saveWatchlistToStorage();
-
-      if (state.finnhubKey) {
-        await fetchFinnhubQuotes();
-      } else {
-        const added = state.watchlist[state.watchlist.length - 1];
-        const quote = await fetchSingleYahooQuote(added.symbol);
-        if (quote) {
-          added.usdPrice = quote.price;
-          added.changePct = quote.changePct;
-          state.feedMode = "yahoo";
-          saveWatchlistToStorage();
-          updateStockStatusBadge();
-        }
-      }
-      renderWatchlist();
-      showToast(`${symbol} — ${I18N[state.lang].toastAdded}`);
-    }
-
-    function removeCedear(symbol) {
-      if (state.watchlist.length <= 1) return;
-      state.watchlist = state.watchlist.filter((w) => w.symbol !== symbol);
-      saveWatchlistToStorage();
-      renderWatchlist();
-      showToast(`${symbol} — ${I18N[state.lang].toastRemoved}`);
-    }
-
-    async function resetDefaultWatchlist() {
-      state.watchlist = DEFAULT_WATCHLIST.map((item) => ({ ...item }));
-      saveWatchlistToStorage();
-      if (state.finnhubKey) {
-        await fetchFinnhubQuotes();
-      } else {
-        await fetchKeylessYahooQuotes();
-      }
-      renderWatchlist();
-      showToast(I18N[state.lang].toastResetList);
     }
 
     // =========================================================================
-    // 7. EXPLAINER MODAL & "WHAT-IF" FORMULA SIMULATOR
-    // =========================================================================
-    function openExplainerModal(symbol) {
-      if (symbol && state.watchlist.some((w) => w.symbol === symbol)) {
-        state.selectedModalSymbol = symbol;
-      } else if (!state.watchlist.some((w) => w.symbol === state.selectedModalSymbol)) {
-        state.selectedModalSymbol = state.watchlist[0]?.symbol || "AAPL";
-      }
-
-      // Populate modal ticker dropdown
-      const select = document.getElementById("modal-ticker-select");
-      select.innerHTML = "";
-      state.watchlist.forEach((item) => {
-        const opt = document.createElement("option");
-        opt.value = item.symbol;
-        opt.textContent = `${item.symbol} (${item.ratio}:1)`;
-        if (item.symbol === state.selectedModalSymbol) opt.selected = true;
-        select.appendChild(opt);
-      });
-
-      syncModalWithSelectedTicker();
-      document.getElementById("explainer-modal").classList.remove("hidden");
-    }
-
-    function closeExplainerModal() {
-      document.getElementById("explainer-modal").classList.add("hidden");
-    }
-
-    function selectModalTicker(symbol) {
-      state.selectedModalSymbol = symbol;
-      syncModalWithSelectedTicker();
-    }
-
-    function syncModalWithSelectedTicker() {
-      const asset = state.watchlist.find((w) => w.symbol === state.selectedModalSymbol) || state.watchlist[0];
-      if (!asset) return;
-
-      document.getElementById("modal-selected-asset").textContent = `${asset.name} (${asset.symbol})`;
-
-      // Set sliders to live values
-      const cclSlider = document.getElementById("sim-ccl-slider");
-      const usSlider = document.getElementById("sim-us-slider");
-
-      cclSlider.min = Math.max(500, Math.floor(state.cclRate * 0.6));
-      cclSlider.max = Math.ceil(state.cclRate * 1.6);
-      cclSlider.value = state.cclRate;
-
-      usSlider.min = Math.max(1, Math.floor(asset.usdPrice * 0.5));
-      usSlider.max = Math.ceil(asset.usdPrice * 1.6);
-      usSlider.step = asset.usdPrice > 500 ? "5" : "0.5";
-      usSlider.value = asset.usdPrice;
-
-      const theoreticalArs = calculateCedearARS(asset.usdPrice, state.cclRate, asset.ratio);
-      document.getElementById("byma-market-input").value = theoreticalArs.toFixed(2);
-
-      renderEquationValues(asset.usdPrice, state.cclRate, asset.ratio);
-      updateImpliedCCL();
-    }
-
-    function updateImpliedCCL() {
-      const asset = state.watchlist.find((w) => w.symbol === state.selectedModalSymbol) || state.watchlist[0];
-      if (!asset) return;
-
-      const t = I18N[state.lang];
-      const bymaArs = parseFloat(document.getElementById("byma-market-input").value);
-      const resEl = document.getElementById("imp-ccl-res-val");
-      const spreadEl = document.getElementById("imp-spread-val");
-
-      if (isNaN(bymaArs) || bymaArs <= 0 || asset.usdPrice <= 0) {
-        resEl.textContent = "--";
-        spreadEl.textContent = "--";
-        return;
-      }
-
-      const impliedCcl = (bymaArs * asset.ratio) / asset.usdPrice;
-      const spreadPct = ((impliedCcl - state.cclRate) / state.cclRate) * 100;
-
-      resEl.textContent = formatARS(impliedCcl);
-
-      if (Math.abs(spreadPct) < 0.05) {
-        spreadEl.className = "text-xs sm:text-sm font-bold font-mono text-slate-200 mt-0.5";
-        spreadEl.textContent = `0.00% (${t.parityWord})`;
-      } else if (spreadPct > 0) {
-        spreadEl.className = "text-xs sm:text-sm font-bold font-mono text-amber-400 mt-0.5";
-        spreadEl.textContent = `+${spreadPct.toFixed(2)}% (${t.premiumWord})`;
-      } else {
-        spreadEl.className = "text-xs sm:text-sm font-bold font-mono text-emerald-400 mt-0.5";
-        spreadEl.textContent = `${spreadPct.toFixed(2)}% (${t.discountWord})`;
-      }
-    }
-
-    function updateSimulator() {
-      const asset = state.watchlist.find((w) => w.symbol === state.selectedModalSymbol) || state.watchlist[0];
-      if (!asset) return;
-
-      const simCcl = parseFloat(document.getElementById("sim-ccl-slider").value);
-      const simUs = parseFloat(document.getElementById("sim-us-slider").value);
-      renderEquationValues(simUs, simCcl, asset.ratio);
-    }
-
-    function resetSimulator() {
-      syncModalWithSelectedTicker();
-    }
-
-    function renderEquationValues(usdPrice, cclRate, ratio) {
-      const arsPrice = calculateCedearARS(usdPrice, cclRate, ratio);
-
-      document.getElementById("eq-val-us").textContent = formatUSD(usdPrice);
-      document.getElementById("eq-val-ccl").textContent = formatARS(cclRate);
-      document.getElementById("eq-val-ratio").textContent = `${ratio}`;
-      document.getElementById("eq-val-result").textContent = `${formatARS(arsPrice)} ARS`;
-
-      document.getElementById("sim-ccl-val").textContent = formatARS(cclRate);
-      document.getElementById("sim-us-val").textContent = formatUSD(usdPrice);
-    }
-
-    // =========================================================================
-    // 8. INITIALIZATION
+    // 9. INITIALIZATION
     // =========================================================================
     window.addEventListener("DOMContentLoaded", async () => {
+      initPWA();
       setLanguage(state.lang);
       await fetchLiveCCL();
       if (state.finnhubKey) {
