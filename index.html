@@ -1,0 +1,1609 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CEDEARs Live — Real-Time Tracker & Price Formula</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #090d16;
+      color: #f1f5f9;
+      font-family: 'Inter', sans-serif;
+    }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(51, 65, 85, 0.55);
+    }
+    .glass-card {
+      background: linear-gradient(145deg, rgba(30, 41, 59, 0.55), rgba(15, 23, 42, 0.85));
+      border: 1px solid rgba(71, 85, 105, 0.4);
+    }
+    .glass-card:hover {
+      border-color: rgba(56, 189, 248, 0.45);
+      background: linear-gradient(145deg, rgba(30, 41, 59, 0.8), rgba(15, 23, 42, 0.95));
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+    input[type="range"] {
+      accent-color: #38bdf8;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 glass-panel border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">CEDEARs <span class="text-sky-400">Pulse</span></h1>
+            <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">BYMA • ARS</span>
+          </div>
+          <p id="header-subtitle" class="text-xs text-slate-400 hidden sm:block">Real-Time Argentine Depositary Receipts & Implied CCL Calculator</p>
+        </div>
+      </div>
+
+      <!-- Right Controls: Explainer Button + Bilingual Switch -->
+      <div class="flex items-center gap-2.5 sm:gap-3">
+        <button
+          id="open-explainer-btn"
+          onclick="openExplainerModal()"
+          class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/35 text-xs sm:text-sm font-semibold transition-all shadow-sm cursor-pointer"
+        >
+          <svg class="w-4 h-4 text-sky-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span id="btn-explainer-label">How CEDEARs Work</span>
+        </button>
+
+        <!-- EN / ES Language Toggle -->
+        <div class="flex items-center bg-slate-900/90 p-1 rounded-xl border border-slate-700/70" role="group" aria-label="Language Switch">
+          <button
+            id="lang-en-btn"
+            onclick="setLanguage('en')"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer bg-sky-500 text-slate-950 shadow"
+          >
+            EN
+          </button>
+          <button
+            id="lang-es-btn"
+            onclick="setLanguage('es')"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer text-slate-400 hover:text-white"
+          >
+            ES
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Market Telemetry Strip -->
+    <section>
+      <!-- Dólar CCL Live Card -->
+      <div class="glass-panel rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="ccl-card-title" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Dólar CCL (Contado con Liqui)</span>
+              <span id="ccl-status-badge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span id="ccl-status-text">Live API</span>
+              </span>
+            </div>
+            <div class="mt-2 flex items-baseline gap-2.5">
+              <span class="text-2xl sm:text-3xl font-bold font-mono text-white" id="ccl-rate-display">$ 1,185.00</span>
+              <span class="text-xs font-medium text-slate-400">ARS / USD</span>
+            </div>
+          </div>
+
+          <button
+            onclick="refreshAllData()"
+            id="refresh-btn"
+            class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-300 hover:text-white border border-slate-700/70 transition-all cursor-pointer"
+            title="Refresh Market Data"
+          >
+            <svg id="refresh-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="ccl-source-label">Source:</span>
+            <span class="text-slate-300 font-medium">dolarapi.com</span>
+            <span>•</span>
+            <span id="ccl-updated-time">--:--</span>
+            <span class="hidden sm:inline">•</span>
+            <span class="hidden sm:inline" id="ccl-compra-venta-label">CCL Buy / Sell:</span>
+            <span id="ccl-compra-venta-val" class="hidden sm:inline font-mono text-slate-200">$1,165.00 / $1,185.00</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <label for="manual-ccl-input" id="manual-ccl-label" class="text-slate-400">Override:</label>
+            <input
+              id="manual-ccl-input"
+              type="number"
+              step="0.5"
+              placeholder="ARS"
+              onchange="applyManualCCL(this.value)"
+              class="w-24 px-2 py-1 rounded-lg bg-slate-900/90 border border-slate-700 text-right font-mono text-xs text-white focus:outline-none focus:border-sky-500"
+            />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Watchlist Action Bar -->
+    <section class="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-1">
+      <div>
+        <h2 id="watchlist-heading" class="text-lg font-bold text-white flex items-center gap-2">
+          <span>CEDEARs Live Watchlist</span>
+          <span id="ticker-count-badge" class="text-xs font-mono px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700">6</span>
+        </h2>
+        <p id="watchlist-subheading" class="text-xs text-slate-400 mt-0.5">Click any CEDEAR row to inspect its exact ARS pricing formula and test "What-If" CCL scenarios.</p>
+      </div>
+
+      <!-- Add CEDEAR Controls -->
+      <div class="flex flex-wrap items-center gap-2 relative w-full md:w-auto">
+        <!-- Searchable BYMA CEDEAR Autocomplete Input -->
+        <div class="relative flex-1 sm:w-72 md:w-80">
+          <div class="relative flex items-center">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+            </svg>
+            <input
+              id="cedear-search-input"
+              type="text"
+              autocomplete="off"
+              oninput="handleCedearSearch(this.value)"
+              onfocus="handleCedearSearch(this.value)"
+              placeholder="Search ticker or company (e.g. MU, AAPL)..."
+              class="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-900 border border-slate-700/80 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sky-500 transition-colors"
+            />
+            <button
+              id="clear-search-btn"
+              onclick="clearCedearSearch()"
+              class="hidden absolute right-2.5 text-slate-400 hover:text-white cursor-pointer"
+              aria-label="Clear search"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Search Results Dropdown -->
+          <div
+            id="cedear-search-results"
+            class="hidden absolute left-0 right-0 mt-1.5 max-h-72 overflow-y-auto rounded-xl bg-slate-900/95 backdrop-blur-xl border border-slate-700 shadow-2xl z-40 divide-y divide-slate-800/80"
+          >
+            <!-- Populated dynamically by JS -->
+          </div>
+        </div>
+
+        <button
+          onclick="toggleCustomTickerForm()"
+          id="custom-ticker-toggle-btn"
+          class="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs sm:text-sm font-medium transition-all cursor-pointer"
+        >
+          + Add CEDEAR
+        </button>
+
+        <button
+          onclick="resetDefaultWatchlist()"
+          id="reset-watchlist-btn"
+          class="px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-400 hover:text-amber-300 border border-slate-700/80 text-xs sm:text-sm font-medium transition-all cursor-pointer"
+          title="Restore default 6 tickers"
+        >
+          Reset Default
+        </button>
+      </div>
+    </section>
+
+    <!-- Collapsible Custom Ticker + Ratio Bar -->
+    <section id="custom-ticker-bar" class="hidden glass-panel rounded-2xl p-4 border border-sky-500/30">
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+        <div class="sm:col-span-3">
+          <label id="lbl-custom-symbol" for="custom-symbol" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">US Ticker Symbol</label>
+          <input id="custom-symbol" type="text" placeholder="e.g. WMT" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm font-mono uppercase text-white focus:outline-none focus:border-sky-500" />
+        </div>
+        <div class="sm:col-span-5">
+          <label id="lbl-custom-name" for="custom-name" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Company Name</label>
+          <input id="custom-name" type="text" placeholder="e.g. Walmart Inc." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white focus:outline-none focus:border-sky-500" />
+        </div>
+        <div class="sm:col-span-2">
+          <label id="lbl-custom-ratio" for="custom-ratio" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">BYMA Ratio (X:1)</label>
+          <input id="custom-ratio" type="number" min="1" placeholder="18" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm font-mono text-white focus:outline-none focus:border-sky-500" />
+        </div>
+        <div class="sm:col-span-2">
+          <button onclick="addCustomCedear()" id="btn-save-custom" class="w-full px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs sm:text-sm transition-all cursor-pointer">
+            Add to List
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Toast Notification Banner -->
+    <div id="toast-banner" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl bg-slate-800 border border-sky-500/40 text-xs sm:text-sm text-white shadow-2xl flex items-center gap-2.5">
+      <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+      <span id="toast-message">Notification</span>
+    </div>
+
+    <!-- Desktop Table View (Hidden on small screens) -->
+    <section class="hidden md:block glass-panel rounded-2xl overflow-hidden shadow-xl">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400 bg-slate-900/60">
+              <th class="py-3.5 px-5" id="th-asset">CEDEAR / Asset</th>
+              <th class="py-3.5 px-4 text-center" id="th-ratio">BYMA Ratio</th>
+              <th class="py-3.5 px-4 text-right" id="th-us-price">US Stock (USD)</th>
+              <th class="py-3.5 px-4 text-right" id="th-change">24h Change</th>
+              <th class="py-3.5 px-4 text-right" id="th-cedear-ars">CEDEAR Price (ARS)</th>
+              <th class="py-3.5 px-5 text-right" id="th-actions">Breakdown</th>
+            </tr>
+          </thead>
+          <tbody id="watchlist-table-body" class="divide-y divide-slate-800/70 text-sm">
+            <!-- Populated by JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Mobile & Tablet Card Grid (Visible below md) -->
+    <section id="watchlist-mobile-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 md:hidden">
+      <!-- Populated by JS -->
+    </section>
+
+    <!-- Quick Formula Banner Footer -->
+    <section class="glass-panel rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border border-slate-800">
+      <div class="space-y-1">
+        <h3 id="footer-formula-title" class="text-sm font-semibold text-white">How Theoretical CEDEAR Prices Are Calculated</h3>
+        <p id="footer-formula-desc" class="text-xs text-slate-400">
+          Every CEDEAR tracks its underlying US share adjusted by the <span class="text-sky-300 font-medium">Dólar CCL</span> exchange rate and divided by its official <span class="text-sky-300 font-medium">BYMA Conversion Ratio</span>.
+        </p>
+      </div>
+      <div class="px-3.5 py-2 rounded-xl bg-slate-950/90 border border-slate-800 font-mono text-xs text-sky-300 shrink-0">
+        ARS = (USD × CCL) ÷ Ratio
+      </div>
+    </section>
+  </main>
+
+  <!-- Interactive "How CEDEARs Work & Price Breakdown" Modal / Drawer -->
+  <div
+    id="explainer-modal"
+    class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
+    onclick="if(event.target === this) closeExplainerModal()"
+  >
+    <div class="glass-panel w-full max-w-3xl rounded-2xl border border-slate-700/80 shadow-2xl overflow-hidden my-auto">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-sky-500/20 border border-sky-500/30 flex items-center justify-center text-sky-400 font-bold text-sm">
+            ƒ(x)
+          </div>
+          <div>
+            <h2 id="modal-title" class="text-base sm:text-lg font-bold text-white">How CEDEARs Work & Price Formula</h2>
+            <p id="modal-subtitle" class="text-xs text-slate-400">Certificados de Depósito Argentinos • Complete Breakdown</p>
+          </div>
+        </div>
+        <button
+          onclick="closeExplainerModal()"
+          class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition-colors cursor-pointer"
+          aria-label="Close modal"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Content -->
+      <div class="p-5 sm:p-6 space-y-6 max-h-[82vh] overflow-y-auto">
+
+        <!-- Interactive Live Formula Calculator for Selected Ticker -->
+        <div class="rounded-2xl bg-slate-900/95 border border-sky-500/30 p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span id="modal-calc-badge" class="text-[11px] font-semibold uppercase tracking-wider text-sky-400">Live Calculation Inspector</span>
+              <h3 class="text-base sm:text-lg font-bold text-white mt-0.5" id="modal-selected-asset">Apple Inc. (AAPL)</h3>
+            </div>
+            <!-- Selector to switch inspected stock inside the modal -->
+            <select
+              id="modal-ticker-select"
+              onchange="selectModalTicker(this.value)"
+              class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono text-white focus:outline-none focus:border-sky-500 cursor-pointer"
+            >
+            </select>
+          </div>
+
+          <!-- Visual Equation Boxes -->
+          <div class="grid grid-cols-1 sm:grid-cols-7 items-center gap-2 text-center">
+            <div class="sm:col-span-2 p-3 rounded-xl bg-slate-950 border border-slate-800">
+              <div id="eq-lbl-us" class="text-[11px] text-slate-400">US Share Price</div>
+              <div id="eq-val-us" class="text-base font-bold font-mono text-white mt-0.5">$228.50</div>
+            </div>
+
+            <div class="text-slate-500 font-bold text-lg">×</div>
+
+            <div class="sm:col-span-2 p-3 rounded-xl bg-slate-950 border border-slate-800">
+              <div id="eq-lbl-ccl" class="text-[11px] text-slate-400">Dólar CCL</div>
+              <div id="eq-val-ccl" class="text-base font-bold font-mono text-emerald-400 mt-0.5">$1,185.00</div>
+            </div>
+
+            <div class="text-slate-500 font-bold text-lg">÷</div>
+
+            <div class="sm:col-span-1 p-3 rounded-xl bg-slate-950 border border-slate-800">
+              <div id="eq-lbl-ratio" class="text-[11px] text-slate-400">Ratio</div>
+              <div id="eq-val-ratio" class="text-base font-bold font-mono text-sky-400 mt-0.5">20</div>
+            </div>
+          </div>
+
+          <!-- Resulting ARS Price Box -->
+          <div class="p-3.5 rounded-xl bg-gradient-to-r from-sky-500/15 via-indigo-500/15 to-emerald-500/15 border border-sky-500/30 flex flex-wrap items-center justify-between gap-2">
+            <span id="eq-lbl-result" class="text-xs sm:text-sm font-semibold text-slate-200">Calculated CEDEAR Price (ARS):</span>
+            <span id="eq-val-result" class="text-xl sm:text-2xl font-bold font-mono text-white">$ 13,538.63 ARS</span>
+          </div>
+
+          <!-- Implied CCL & Arbitrage Spread Calculator -->
+          <div class="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span id="imp-ccl-title" class="text-xs font-semibold uppercase tracking-wider text-sky-300">Implied CCL & BYMA Spread Checker</span>
+              <span id="imp-ccl-formula" class="text-[11px] font-mono text-slate-400">CCL = (BYMA ARS × Ratio) ÷ USD</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+              <div class="sm:col-span-5">
+                <label for="byma-market-input" id="imp-byma-lbl" class="block text-[11px] text-slate-400 mb-1">Local BYMA Price (ARS):</label>
+                <input
+                  id="byma-market-input"
+                  type="number"
+                  step="1"
+                  oninput="updateImpliedCCL()"
+                  class="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 font-mono text-xs sm:text-sm text-white focus:outline-none focus:border-sky-500"
+                />
+              </div>
+              <div class="sm:col-span-4">
+                <div id="imp-ccl-res-lbl" class="text-[11px] text-slate-400">Implied Dólar CCL:</div>
+                <div id="imp-ccl-res-val" class="text-sm sm:text-base font-bold font-mono text-emerald-400 mt-0.5">$ 1,185.00</div>
+              </div>
+              <div class="sm:col-span-3 sm:text-right">
+                <div id="imp-spread-lbl" class="text-[11px] text-slate-400">Spread vs CCL:</div>
+                <div id="imp-spread-val" class="text-xs sm:text-sm font-bold font-mono text-slate-200 mt-0.5">0.00% (Parity)</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive "What-If" Simulator Sliders -->
+          <div class="pt-2 border-t border-slate-800/90 space-y-3">
+            <div class="flex items-center justify-between">
+              <span id="sim-title" class="text-xs font-semibold uppercase tracking-wider text-amber-300">What-If Scenario Simulator</span>
+              <button onclick="resetSimulator()" id="sim-reset-btn" class="text-xs text-sky-400 hover:underline cursor-pointer">Reset to Live Values</button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span id="sim-ccl-lbl" class="text-slate-400">Simulated Dólar CCL:</span>
+                  <span id="sim-ccl-val" class="font-mono font-semibold text-emerald-400">$1,185</span>
+                </div>
+                <input id="sim-ccl-slider" type="range" min="800" max="2200" step="5" oninput="updateSimulator()" class="w-full cursor-pointer" />
+              </div>
+
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span id="sim-us-lbl" class="text-slate-400">Simulated US Stock (USD):</span>
+                  <span id="sim-us-val" class="font-mono font-semibold text-white">$228.50</span>
+                </div>
+                <input id="sim-us-slider" type="range" min="10" max="1500" step="1" oninput="updateSimulator()" class="w-full cursor-pointer" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Educational Sections (Bilingual) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-2">
+            <h4 id="edu-what-title" class="text-sm font-bold text-sky-300">1. What is a CEDEAR?</h4>
+            <p id="edu-what-body" class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              A <strong>CEDEAR</strong> (<em>Certificado de Depósito Argentino</em>) is a financial instrument traded on the Buenos Aires Stock Exchange (BYMA) in Argentine Pesos (ARS) that represents shares of foreign companies or ETFs listed on Wall Street (like Apple, MercadoLibre, or the S&P 500).
+            </p>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-2">
+            <h4 id="edu-ratio-title" class="text-sm font-bold text-emerald-300">2. What is the Conversion Ratio?</h4>
+            <p id="edu-ratio-body" class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Because full US shares can be expensive in Pesos, BYMA divides each underlying share into smaller fractions. For example, Apple has a <strong>20:1 ratio</strong>—meaning 20 AAPL CEDEARs equal 1 full Apple share on NASDAQ, making it accessible to retail investors.
+            </p>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-2">
+            <h4 id="edu-ccl-title" class="text-sm font-bold text-amber-300">3. Why Does Dólar CCL Matter?</h4>
+            <p id="edu-ccl-body" class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Even though you buy and sell CEDEARs in Pesos, their value is tied to the <strong>Dólar Contado con Liquidación (CCL)</strong>. If the US stock stays flat in New York but the CCL exchange rate rises in Argentina, your CEDEAR rises in ARS—acting as a natural currency hedge.
+            </p>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-2">
+            <h4 id="edu-div-title" class="text-sm font-bold text-indigo-300">4. Dividends & Liquidity</h4>
+            <p id="edu-div-body" class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              When a US company pays cash dividends in USD, CEDEAR holders receive their proportional payout in hard US Dollars (cable/MEP) directly in their Argentine brokerage account, proportional to their conversion ratio.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. BILINGUAL DICTIONARY (ENGLISH & SPANISH)
+    // =========================================================================
+    const I18N = {
+      en: {
+        headerSubtitle: "Real-Time Argentine Depositary Receipts & Implied CCL Calculator",
+        btnExplainer: "How CEDEARs Work",
+        cclCardTitle: "Dólar CCL (Contado con Liqui)",
+        cclLive: "Live API",
+        cclFallback: "Manual / Fallback",
+        cclSource: "Source:",
+        manualCclLabel: "Override:",
+        stockFeedTitle: "US Market Feed (Wall Street)",
+        stockNoKeyBadge: "Live US Feed (No Key)",
+        stockFinnhubBadge: "Live Finnhub Feed",
+        stockFallbackBadge: "Fallback Snapshot",
+        apiHelperHtml: "Streaming real-time NYSE/NASDAQ quotes automatically with zero setup required.",
+        advApiToggleBtn: "Advanced / Custom API Key",
+        finnhubOptHtml: 'Optional: Paste a free <a href="https://finnhub.io/register" target="_blank" rel="noopener noreferrer" class="text-sky-400 underline hover:text-sky-300">Finnhub.io</a> API key to prioritize direct Wall Street quotes.',
+        apiPlaceholder: "Paste Finnhub API key (e.g. c123abc...)",
+        connectBtn: "Use Finnhub Key",
+        disconnectBtn: "Remove Key",
+        cclCompraVentaLbl: "CCL Buy / Sell:",
+        usSourceLbl: "Feed:",
+        usSourceYahoo: "Yahoo Finance (Keyless)",
+        usSourceFinnhub: "Finnhub Direct API",
+        usSourceFallback: "Offline Snapshot",
+        watchlistHeading: "CEDEARs Live Watchlist",
+        watchlistSubheading: "Click any CEDEAR row to inspect its exact ARS pricing formula and test \"What-If\" CCL scenarios.",
+        searchPlaceholder: "Search CEDEAR (e.g. MU, Apple, SPY)...",
+        searchAlreadyAdded: "In Watchlist",
+        searchNoMatches: "No catalog match found.",
+        searchAddCustomPrompt: "Add as custom ticker",
+        customTickerBtn: "+ Add CEDEAR",
+        resetWatchlistBtn: "Reset Default",
+        lblCustomSymbol: "US Ticker Symbol",
+        lblCustomName: "Company Name",
+        lblCustomRatio: "BYMA Ratio (X:1)",
+        btnSaveCustom: "Add to List",
+        thAsset: "CEDEAR / Asset",
+        thRatio: "BYMA Ratio",
+        thUsPrice: "US Stock (USD)",
+        thChange: "24h Change",
+        thCedearArs: "CEDEAR Price (ARS)",
+        thActions: "Breakdown",
+        btnInspect: "Formula",
+        footerFormulaTitle: "How Theoretical CEDEAR Prices Are Calculated",
+        footerFormulaDesc: 'Every CEDEAR tracks its underlying US share adjusted by the <span class="text-sky-300 font-medium">Dólar CCL</span> exchange rate and divided by its official <span class="text-sky-300 font-medium">BYMA Conversion Ratio</span>.',
+        modalTitle: "How CEDEARs Work & Price Formula",
+        modalSubtitle: "Certificados de Depósito Argentinos • Complete Breakdown",
+        modalCalcBadge: "Live Calculation Inspector",
+        eqLblUs: "US Share Price",
+        eqLblCcl: "Dólar CCL",
+        eqLblRatio: "Ratio",
+        eqLblResult: "Calculated CEDEAR Price (ARS):",
+        simTitle: "What-If Scenario Simulator",
+        simReset: "Reset to Live Values",
+        simCclLbl: "Simulated Dólar CCL:",
+        simUsLbl: "Simulated US Stock (USD):",
+        impCclTitle: "Implied CCL & BYMA Spread Checker",
+        impBymaLbl: "Local BYMA Price (ARS):",
+        impCclResLbl: "Implied Dólar CCL:",
+        impSpreadLbl: "Spread vs CCL:",
+        parityWord: "Parity",
+        premiumWord: "Premium",
+        discountWord: "Discount",
+        eduWhatTitle: "1. What is a CEDEAR?",
+        eduWhatBody: 'A <strong>CEDEAR</strong> (<em>Certificado de Depósito Argentino</em>) is a financial instrument traded on the Buenos Aires Stock Exchange (BYMA) in Argentine Pesos (ARS) that represents shares of foreign companies or ETFs listed on Wall Street (like Apple, MercadoLibre, or the S&P 500).',
+        eduRatioTitle: "2. What is the Conversion Ratio?",
+        eduRatioBody: 'Because full US shares can be expensive in Pesos, BYMA divides each underlying share into smaller fractions. For example, Apple has a <strong>20:1 ratio</strong>—meaning 20 AAPL CEDEARs equal 1 full Apple share on NASDAQ, making it accessible to retail investors.',
+        eduCclTitle: "3. Why Does Dólar CCL Matter?",
+        eduCclBody: 'Even though you buy and sell CEDEARs in Pesos, their value is tied to the <strong>Dólar Contado con Liquidación (CCL)</strong>. If the US stock stays flat in New York but the CCL exchange rate rises in Argentina, your CEDEAR rises in ARS—acting as a natural currency hedge.',
+        eduDivTitle: "4. Dividends & Liquidity",
+        eduDivBody: 'When a US company pays cash dividends in USD, CEDEAR holders receive their proportional payout in hard US Dollars (cable/MEP) directly in their Argentine brokerage account, proportional to their conversion ratio.',
+        toastRefreshed: "Market quotes & Dólar CCL updated.",
+        toastAdded: "Saved to your custom watchlist.",
+        toastRemoved: "Removed from your watchlist.",
+        toastResetList: "Restored default CEDEARs watchlist.",
+        toastKeySaved: "Finnhub API key connected! Fetching live US quotes...",
+        toastInvalidKey: "Please enter a valid ticker symbol and ratio (1 or higher)."
+      },
+      es: {
+        headerSubtitle: "Cotizaciones en Tiempo Real y Calculadora de Dólar CCL Implícito",
+        btnExplainer: "¿Qué son los CEDEARs?",
+        cclCardTitle: "Dólar CCL (Contado con Liqui)",
+        cclLive: "API en Vivo",
+        cclFallback: "Manual / Respaldo",
+        cclSource: "Fuente:",
+        manualCclLabel: "Ajustar:",
+        stockFeedTitle: "Cotizaciones EE.UU. (Wall Street)",
+        stockNoKeyBadge: "EE.UU. en Vivo (Sin Clave)",
+        stockFinnhubBadge: "Finnhub en Vivo",
+        stockFallbackBadge: "Respaldo Local",
+        apiHelperHtml: "Obteniendo precios reales de NYSE/NASDAQ automáticamente sin necesidad de registro.",
+        advApiToggleBtn: "Avanzado / API Key Propia",
+        finnhubOptHtml: 'Opcional: Pega una clave gratuita de <a href="https://finnhub.io/register" target="_blank" rel="noopener noreferrer" class="text-sky-400 underline hover:text-sky-300">Finnhub.io</a> para priorizar cotizaciones directas.',
+        apiPlaceholder: "Pega tu API key de Finnhub (ej. c123abc...)",
+        connectBtn: "Usar Clave Finnhub",
+        disconnectBtn: "Quitar Clave",
+        cclCompraVentaLbl: "CCL Compra / Venta:",
+        usSourceLbl: "Fuente:",
+        usSourceYahoo: "Yahoo Finance (Sin Clave)",
+        usSourceFinnhub: "API Directa Finnhub",
+        usSourceFallback: "Respaldo Sin Conexión",
+        watchlistHeading: "Panel de CEDEARs en Vivo",
+        watchlistSubheading: "Haz clic en cualquier CEDEAR para ver el desglose exacto de su fórmula en pesos y simular escenarios.",
+        searchPlaceholder: "Buscar CEDEAR (ej. MU, Apple, SPY)...",
+        searchAlreadyAdded: "En tu lista",
+        searchNoMatches: "Sin resultados en el catálogo.",
+        searchAddCustomPrompt: "Agregar como ticker personalizado",
+        customTickerBtn: "+ Agregar CEDEAR",
+        resetWatchlistBtn: "Restaurar Inicial",
+        lblCustomSymbol: "Ticker EE.UU.",
+        lblCustomName: "Nombre de la Empresa",
+        lblCustomRatio: "Ratio BYMA (X:1)",
+        btnSaveCustom: "Agregar a la Lista",
+        thAsset: "CEDEAR / Activo",
+        thRatio: "Ratio BYMA",
+        thUsPrice: "Acción EE.UU. (USD)",
+        thChange: "Var. 24h",
+        thCedearArs: "Precio CEDEAR (ARS)",
+        thActions: "Fórmula",
+        btnInspect: "Ver Cálculo",
+        footerFormulaTitle: "Cómo se Calcula el Precio Teórico de un CEDEAR",
+        footerFormulaDesc: 'Cada CEDEAR sigue el valor de su acción en EE.UU. multiplicado por el <span class="text-sky-300 font-medium">Dólar CCL</span> y dividido por su <span class="text-sky-300 font-medium">Ratio de Conversión BYMA</span>.',
+        modalTitle: "Cómo Funcionan los CEDEARs y su Fórmula",
+        modalSubtitle: "Certificados de Depósito Argentinos • Explicación Completa",
+        modalCalcBadge: "Inspector de Cálculo en Vivo",
+        eqLblUs: "Acción EE.UU.",
+        eqLblCcl: "Dólar CCL",
+        eqLblRatio: "Ratio",
+        eqLblResult: "Precio Calculado del CEDEAR (ARS):",
+        simTitle: "Simulador de Escenarios (¿Qué pasaría si...?)",
+        simReset: "Volver a Valores Reales",
+        simCclLbl: "Dólar CCL Simulado:",
+        simUsLbl: "Acción EE.UU. Simulada (USD):",
+        impCclTitle: "Calculadora de CCL Implícito y Arbitraje",
+        impBymaLbl: "Precio Local BYMA (ARS):",
+        impCclResLbl: "Dólar CCL Implícito:",
+        impSpreadLbl: "Brecha vs CCL:",
+        parityWord: "Paridad",
+        premiumWord: "Caro / Prima",
+        discountWord: "Barato / Desc.",
+        eduWhatTitle: "1. ¿Qué es un CEDEAR?",
+        eduWhatBody: 'Un <strong>CEDEAR</strong> (<em>Certificado de Depósito Argentino</em>) es un instrumento que cotiza en la Bolsa de Comercio de Buenos Aires (BYMA) en Pesos (ARS) y representa fracciones de acciones o ETFs que cotizan en Wall Street (como Apple, MercadoLibre o el S&P 500).',
+        eduRatioTitle: "2. ¿Qué es el Ratio de Conversión?",
+        eduRatioBody: 'Como una acción entera en EE.UU. puede ser muy costosa en pesos, BYMA la divide en fracciones. Por ejemplo, Apple tiene un <strong>ratio 20:1</strong>: necesitas 20 CEDEARs de AAPL para equivaler a 1 acción completa en NASDAQ.',
+        eduCclTitle: "3. ¿Por qué Influye el Dólar CCL?",
+        eduCclBody: 'Aunque operes CEDEARs en pesos, su precio está atado al <strong>Dólar Contado con Liquidación (CCL)</strong>. Si la acción en Nueva York no se mueve pero el dólar CCL sube en Argentina, tu CEDEAR sube en pesos, funcionando como cobertura cambiaria.',
+        eduDivTitle: "4. Dividendos en Dólares y Liquidez",
+        eduDivBody: 'Cuando una empresa estadounidense paga dividendos en efectivo, los tenedores de CEDEARs cobran la parte proporcional directamente en dólares estadounidenses en su cuenta comitente local.',
+        toastRefreshed: "Cotizaciones y Dólar CCL actualizados.",
+        toastAdded: "Guardado en tu lista personalizada.",
+        toastRemoved: "Eliminado de tu lista.",
+        toastResetList: "Lista inicial de CEDEARs restaurada.",
+        toastKeySaved: "¡Clave de Finnhub conectada! Obteniendo precios reales...",
+        toastInvalidKey: "Ingresa un símbolo válido y un ratio mayor o igual a 1."
+      }
+    };
+
+    // =========================================================================
+    // 2. CEDEAR RATIO DATABASE, DEFAULT LIST & STORAGE HELPERS
+    // =========================================================================
+    const STORAGE_KEYS = {
+      WATCHLIST: "cedears_pulse_watchlist_v2",
+      LANG: "cedears_pulse_lang_v1",
+      FINNHUB_KEY: "cedear_finnhub_key"
+    };
+
+    const DEFAULT_WATCHLIST = [
+      { symbol: "AAPL", name: "Apple Inc.", ratio: 20, usdPrice: 237.50, changePct: 1.18 },
+      { symbol: "MELI", name: "MercadoLibre Inc.", ratio: 120, usdPrice: 1945.00, changePct: 2.45 },
+      { symbol: "SPY", name: "SPDR S&P 500 ETF", ratio: 60, usdPrice: 604.20, changePct: 0.72 },
+      { symbol: "NVDA", name: "NVIDIA Corp.", ratio: 24, usdPrice: 142.80, changePct: -0.84 },
+      { symbol: "TSLA", name: "Tesla Inc.", ratio: 15, usdPrice: 368.90, changePct: 3.64 },
+      { symbol: "MU", name: "Micron Technology Inc.", ratio: 5, usdPrice: 103.60, changePct: 2.14 },
+      { symbol: "COST", name: "Costco Wholesale Corp.", ratio: 48, usdPrice: 964.20, changePct: 0.48 },
+      { symbol: "SPCX", name: "Space Exploration Technologies (SpaceX)", ratio: 50, usdPrice: 133.59, changePct: 1.15 }
+    ];
+
+    const POPULAR_CEDEARS_CATALOG = [
+      { symbol: "AAPL", name: "Apple Inc.", ratio: 20, fallbackUsd: 237.50, fallbackChange: 1.18 },
+      { symbol: "ABBV", name: "AbbVie Inc.", ratio: 10, fallbackUsd: 176.40, fallbackChange: 0.42 },
+      { symbol: "ABNB", name: "Airbnb Inc.", ratio: 15, fallbackUsd: 136.20, fallbackChange: 1.05 },
+      { symbol: "ADBE", name: "Adobe Inc.", ratio: 44, fallbackUsd: 512.80, fallbackChange: -0.64 },
+      { symbol: "AMD", name: "Advanced Micro Devices", ratio: 10, fallbackUsd: 141.20, fallbackChange: -1.12 },
+      { symbol: "AMZN", name: "Amazon.com Inc.", ratio: 144, fallbackUsd: 218.40, fallbackChange: 1.42 },
+      { symbol: "ARKK", name: "ARK Innovation ETF", ratio: 10, fallbackUsd: 56.80, fallbackChange: 2.10 },
+      { symbol: "AVGO", name: "Broadcom Inc.", ratio: 39, fallbackUsd: 178.90, fallbackChange: 1.75 },
+      { symbol: "BA", name: "Boeing Co.", ratio: 24, fallbackUsd: 156.30, fallbackChange: -0.90 },
+      { symbol: "BABA", name: "Alibaba Group", ratio: 9, fallbackUsd: 88.60, fallbackChange: 3.10 },
+      { symbol: "BAC", name: "Bank of America Corp.", ratio: 4, fallbackUsd: 46.20, fallbackChange: 0.78 },
+      { symbol: "BIOX", name: "Bioceres Crop Solutions", ratio: 1, fallbackUsd: 7.45, fallbackChange: 1.35 },
+      { symbol: "BRK.B", name: "Berkshire Hathaway B", ratio: 22, fallbackUsd: 468.50, fallbackChange: 0.52 },
+      { symbol: "C", name: "Citigroup Inc.", ratio: 3, fallbackUsd: 70.15, fallbackChange: 0.92 },
+      { symbol: "CAT", name: "Caterpillar Inc.", ratio: 20, fallbackUsd: 392.40, fallbackChange: 0.60 },
+      { symbol: "COIN", name: "Coinbase Global Inc.", ratio: 27, fallbackUsd: 298.50, fallbackChange: 4.15 },
+      { symbol: "COST", name: "Costco Wholesale Corp.", ratio: 48, fallbackUsd: 964.20, fallbackChange: 0.48 },
+      { symbol: "CRM", name: "Salesforce Inc.", ratio: 18, fallbackUsd: 332.10, fallbackChange: 1.12 },
+      { symbol: "CSCO", name: "Cisco Systems Inc.", ratio: 5, fallbackUsd: 58.90, fallbackChange: 0.34 },
+      { symbol: "CVX", name: "Chevron Corp.", ratio: 16, fallbackUsd: 161.20, fallbackChange: -0.25 },
+      { symbol: "DESP", name: "Despegar.com Corp.", ratio: 1, fallbackUsd: 16.80, fallbackChange: 1.90 },
+      { symbol: "DIA", name: "SPDR Dow Jones ETF", ratio: 20, fallbackUsd: 446.50, fallbackChange: 0.41 },
+      { symbol: "DIS", name: "Walt Disney Co.", ratio: 12, fallbackUsd: 114.80, fallbackChange: 0.45 },
+      { symbol: "EEM", name: "iShares MSCI Emerging Markets", ratio: 5, fallbackUsd: 43.60, fallbackChange: 0.68 },
+      { symbol: "EWZ", name: "iShares MSCI Brazil ETF", ratio: 2, fallbackUsd: 27.40, fallbackChange: -1.15 },
+      { symbol: "F", name: "Ford Motor Co.", ratio: 1, fallbackUsd: 10.85, fallbackChange: 0.22 },
+      { symbol: "GE", name: "GE Aerospace", ratio: 8, fallbackUsd: 181.40, fallbackChange: 1.28 },
+      { symbol: "GLD", name: "SPDR Gold Shares ETF", ratio: 50, fallbackUsd: 244.80, fallbackChange: 0.55 },
+      { symbol: "GLOB", name: "Globant S.A.", ratio: 18, fallbackUsd: 224.60, fallbackChange: 1.64 },
+      { symbol: "GM", name: "General Motors Co.", ratio: 6, fallbackUsd: 54.90, fallbackChange: 0.88 },
+      { symbol: "GOLD", name: "Barrick Gold Corp.", ratio: 2, fallbackUsd: 17.90, fallbackChange: 0.72 },
+      { symbol: "GOOGL", name: "Alphabet Inc.", ratio: 58, fallbackUsd: 184.75, fallbackChange: -0.38 },
+      { symbol: "GS", name: "Goldman Sachs Group", ratio: 13, fallbackUsd: 594.20, fallbackChange: 1.15 },
+      { symbol: "HD", name: "Home Depot Inc.", ratio: 32, fallbackUsd: 418.60, fallbackChange: 0.39 },
+      { symbol: "IBM", name: "Intl. Business Machines", ratio: 15, fallbackUsd: 221.30, fallbackChange: 0.62 },
+      { symbol: "INTC", name: "Intel Corp.", ratio: 5, fallbackUsd: 23.40, fallbackChange: -1.45 },
+      { symbol: "IWM", name: "iShares Russell 2000 ETF", ratio: 10, fallbackUsd: 238.90, fallbackChange: 0.95 },
+      { symbol: "JNJ", name: "Johnson & Johnson", ratio: 15, fallbackUsd: 154.20, fallbackChange: 0.18 },
+      { symbol: "JPM", name: "JPMorgan Chase & Co.", ratio: 15, fallbackUsd: 246.80, fallbackChange: 1.05 },
+      { symbol: "KO", name: "The Coca-Cola Co.", ratio: 5, fallbackUsd: 63.40, fallbackChange: 0.31 },
+      { symbol: "LLY", name: "Eli Lilly & Co.", ratio: 56, fallbackUsd: 792.40, fallbackChange: 0.84 },
+      { symbol: "LMT", name: "Lockheed Martin Corp.", ratio: 20, fallbackUsd: 528.90, fallbackChange: 0.27 },
+      { symbol: "MA", name: "Mastercard Inc.", ratio: 33, fallbackUsd: 526.40, fallbackChange: 0.58 },
+      { symbol: "MCD", name: "McDonald's Corp.", ratio: 24, fallbackUsd: 294.80, fallbackChange: 0.33 },
+      { symbol: "MELI", name: "MercadoLibre Inc.", ratio: 120, fallbackUsd: 1945.00, fallbackChange: 2.45 },
+      { symbol: "META", name: "Meta Platforms Inc.", ratio: 24, fallbackUsd: 612.30, fallbackChange: 2.15 },
+      { symbol: "MMM", name: "3M Company", ratio: 10, fallbackUsd: 131.50, fallbackChange: 0.44 },
+      { symbol: "MO", name: "Altria Group Inc.", ratio: 4, fallbackUsd: 56.20, fallbackChange: 0.19 },
+      { symbol: "MRK", name: "Merck & Co. Inc.", ratio: 5, fallbackUsd: 101.80, fallbackChange: -0.32 },
+      { symbol: "MSFT", name: "Microsoft Corp.", ratio: 30, fallbackUsd: 442.10, fallbackChange: 0.65 },
+      { symbol: "MSTR", name: "MicroStrategy Inc.", ratio: 20, fallbackUsd: 388.40, fallbackChange: 5.20 },
+      { symbol: "MU", name: "Micron Technology Inc.", ratio: 5, fallbackUsd: 103.60, fallbackChange: 2.14 },
+      { symbol: "NFLX", name: "Netflix Inc.", ratio: 48, fallbackUsd: 910.50, fallbackChange: 1.88 },
+      { symbol: "NIO", name: "NIO Inc.", ratio: 4, fallbackUsd: 4.85, fallbackChange: -1.60 },
+      { symbol: "NKE", name: "NIKE Inc.", ratio: 12, fallbackUsd: 78.40, fallbackChange: -0.52 },
+      { symbol: "NU", name: "Nu Holdings Ltd.", ratio: 2, fallbackUsd: 13.90, fallbackChange: 2.85 },
+      { symbol: "NVDA", name: "NVIDIA Corp.", ratio: 24, fallbackUsd: 142.80, fallbackChange: -0.84 },
+      { symbol: "ORCL", name: "Oracle Corp.", ratio: 9, fallbackUsd: 186.20, fallbackChange: 1.10 },
+      { symbol: "PBR", name: "Petrobras (Petróleo Brasileiro)", ratio: 1, fallbackUsd: 14.25, fallbackChange: 0.95 },
+      { symbol: "PEP", name: "PepsiCo Inc.", ratio: 18, fallbackUsd: 161.40, fallbackChange: 0.24 },
+      { symbol: "PFE", name: "Pfizer Inc.", ratio: 4, fallbackUsd: 26.10, fallbackChange: -0.40 },
+      { symbol: "PG", name: "Procter & Gamble Co.", ratio: 15, fallbackUsd: 174.80, fallbackChange: 0.36 },
+      { symbol: "PLTR", name: "Palantir Technologies", ratio: 3, fallbackUsd: 66.80, fallbackChange: 3.45 },
+      { symbol: "PYPL", name: "PayPal Holdings Inc.", ratio: 8, fallbackUsd: 87.90, fallbackChange: 1.32 },
+      { symbol: "QCOM", name: "Qualcomm Inc.", ratio: 11, fallbackUsd: 162.40, fallbackChange: 0.76 },
+      { symbol: "QQQ", name: "Invesco QQQ Trust", ratio: 20, fallbackUsd: 518.90, fallbackChange: 0.94 },
+      { symbol: "RBLX", name: "Roblox Corp.", ratio: 2, fallbackUsd: 54.20, fallbackChange: 1.85 },
+      { symbol: "SATL", name: "Satellogic Inc.", ratio: 1, fallbackUsd: 3.40, fallbackChange: 2.10 },
+      { symbol: "SBUX", name: "Starbucks Corp.", ratio: 12, fallbackUsd: 99.80, fallbackChange: 0.51 },
+      { symbol: "SHOP", name: "Shopify Inc.", ratio: 107, fallbackUsd: 112.40, fallbackChange: 2.30 },
+      { symbol: "SLV", name: "iShares Silver Trust ETF", ratio: 6, fallbackUsd: 28.90, fallbackChange: 0.80 },
+      { symbol: "SNAP", name: "Snap Inc.", ratio: 1, fallbackUsd: 11.75, fallbackChange: -0.85 },
+      { symbol: "SNOW", name: "Snowflake Inc.", ratio: 30, fallbackUsd: 172.60, fallbackChange: 1.92 },
+      { symbol: "SONY", name: "Sony Group Corp.", ratio: 8, fallbackUsd: 20.40, fallbackChange: 0.65 },
+      { symbol: "SPCX", name: "Space Exploration Technologies (SpaceX)", ratio: 50, fallbackUsd: 133.59, fallbackChange: 1.15 },
+      { symbol: "SPOT", name: "Spotify Technology", ratio: 28, fallbackUsd: 472.80, fallbackChange: 2.05 },
+      { symbol: "SPY", name: "SPDR S&P 500 ETF", ratio: 60, fallbackUsd: 604.20, fallbackChange: 0.72 },
+      { symbol: "SQ", name: "Block Inc.", ratio: 20, fallbackUsd: 91.40, fallbackChange: 1.74 },
+      { symbol: "T", name: "AT&T Inc.", ratio: 3, fallbackUsd: 23.15, fallbackChange: 0.44 },
+      { symbol: "TGT", name: "Target Corp.", ratio: 24, fallbackUsd: 132.80, fallbackChange: 0.38 },
+      { symbol: "TMO", name: "Thermo Fisher Scientific", ratio: 22, fallbackUsd: 534.60, fallbackChange: 0.29 },
+      { symbol: "TRIP", name: "TripAdvisor Inc.", ratio: 2, fallbackUsd: 14.90, fallbackChange: -0.65 },
+      { symbol: "TSLA", name: "Tesla Inc.", ratio: 15, fallbackUsd: 368.90, fallbackChange: 3.64 },
+      { symbol: "TSM", name: "Taiwan Semiconductor", ratio: 9, fallbackUsd: 194.80, fallbackChange: 1.52 },
+      { symbol: "TWLO", name: "Twilio Inc.", ratio: 36, fallbackUsd: 104.20, fallbackChange: 1.18 },
+      { symbol: "UBER", name: "Uber Technologies Inc.", ratio: 2, fallbackUsd: 71.80, fallbackChange: 1.40 },
+      { symbol: "UNH", name: "UnitedHealth Group", ratio: 33, fallbackUsd: 608.40, fallbackChange: 0.47 },
+      { symbol: "V", name: "Visa Inc.", ratio: 18, fallbackUsd: 314.20, fallbackChange: 0.29 },
+      { symbol: "VALE", name: "Vale S.A.", ratio: 2, fallbackUsd: 10.15, fallbackChange: -0.78 },
+      { symbol: "VIST", name: "Vista Energy S.A.B.", ratio: 3, fallbackUsd: 54.60, fallbackChange: 2.35 },
+      { symbol: "VZ", name: "Verizon Communications", ratio: 4, fallbackUsd: 43.20, fallbackChange: 0.21 },
+      { symbol: "WFC", name: "Wells Fargo & Co.", ratio: 5, fallbackUsd: 74.80, fallbackChange: 0.86 },
+      { symbol: "WMT", name: "Walmart Inc.", ratio: 18, fallbackUsd: 92.40, fallbackChange: 0.85 },
+      { symbol: "X", name: "United States Steel", ratio: 3, fallbackUsd: 38.90, fallbackChange: 0.55 },
+      { symbol: "XLE", name: "Energy Select Sector SPDR", ratio: 2, fallbackUsd: 94.80, fallbackChange: -0.30 },
+      { symbol: "XLF", name: "Financial Select Sector SPDR", ratio: 2, fallbackUsd: 50.40, fallbackChange: 0.74 },
+      { symbol: "XOM", name: "Exxon Mobil Corp.", ratio: 10, fallbackUsd: 118.40, fallbackChange: -0.44 },
+      { symbol: "ZM", name: "Zoom Communications", ratio: 47, fallbackUsd: 83.60, fallbackChange: 0.90 }
+    ];
+    function handleCedearSearch(rawQuery) {
+      const resultsBox = document.getElementById("cedear-search-results");
+      const clearBtn = document.getElementById("clear-search-btn");
+      const query = (rawQuery || "").trim().toUpperCase();
+
+      if (query.length > 0) {
+        clearBtn.classList.remove("hidden");
+      } else {
+        clearBtn.classList.add("hidden");
+      }
+
+      const existingSymbols = new Set(state.watchlist.map((w) => w.symbol));
+      const t = I18N[state.lang];
+
+      const matches = POPULAR_CEDEARS_CATALOG.filter((item) => {
+        if (!query) return true;
+        return (
+          item.symbol.includes(query) ||
+          item.name.toUpperCase().includes(query)
+        );
+      });
+
+      resultsBox.innerHTML = "";
+
+      if (matches.length === 0) {
+        const emptyRow = document.createElement("div");
+        emptyRow.className = "p-3 text-xs text-slate-400 flex items-center justify-between gap-2";
+        emptyRow.innerHTML = `
+          <span>${t.searchNoMatches}</span>
+          <button
+            onclick="openCustomPrefilled('${query.replace(/'/g, "")}')"
+            class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/30 font-semibold cursor-pointer"
+          >
+            + ${t.searchAddCustomPrompt} (${query})
+          </button>
+        `;
+        resultsBox.appendChild(emptyRow);
+      } else {
+        matches.forEach((item) => {
+          const alreadyInList = existingSymbols.has(item.symbol);
+          const row = document.createElement("button");
+          row.type = "button";
+          row.disabled = alreadyInList;
+          row.className = alreadyInList
+            ? "w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-2 opacity-50 cursor-default bg-slate-900/50"
+            : "w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-2 hover:bg-slate-800/90 transition-colors cursor-pointer";
+
+          row.onclick = () => {
+            if (!alreadyInList) {
+              addPresetCedear(item.symbol);
+              clearCedearSearch();
+            }
+          };
+
+          row.innerHTML = `
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 font-mono text-xs font-bold text-sky-300 shrink-0">
+                ${item.symbol}
+              </span>
+              <span class="text-xs sm:text-sm text-slate-200 truncate">${item.name}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-950 border border-slate-800 text-slate-400">
+                ${item.ratio}:1
+              </span>
+              ${
+                alreadyInList
+                  ? `<span class="text-[11px] font-medium text-emerald-400">${t.searchAlreadyAdded}</span>`
+                  : `<span class="text-xs font-bold text-sky-400">+</span>`
+              }
+            </div>
+          `;
+          resultsBox.appendChild(row);
+        });
+      }
+
+      resultsBox.classList.remove("hidden");
+    }
+
+    function clearCedearSearch() {
+      const input = document.getElementById("cedear-search-input");
+      const resultsBox = document.getElementById("cedear-search-results");
+      const clearBtn = document.getElementById("clear-search-btn");
+      if (input) input.value = "";
+      if (resultsBox) resultsBox.classList.add("hidden");
+      if (clearBtn) clearBtn.classList.add("hidden");
+    }
+
+    function openCustomPrefilled(symbol) {
+      clearCedearSearch();
+      const bar = document.getElementById("custom-ticker-bar");
+      bar.classList.remove("hidden");
+      const symInput = document.getElementById("custom-symbol");
+      symInput.value = symbol;
+      document.getElementById("custom-name").focus();
+    }
+
+    document.addEventListener("click", (e) => {
+      const searchInput = document.getElementById("cedear-search-input");
+      const resultsBox = document.getElementById("cedear-search-results");
+      if (!searchInput || !resultsBox) return;
+      if (!searchInput.contains(e.target) && !resultsBox.contains(e.target)) {
+        resultsBox.classList.add("hidden");
+      }
+    });
+
+    function loadSavedWatchlist() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.WATCHLIST);
+        if (!raw) return DEFAULT_WATCHLIST.map((item) => ({ ...item }));
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed;
+        }
+      } catch (e) {
+        console.warn("Failed to load watchlist from localStorage:", e);
+      }
+      return DEFAULT_WATCHLIST.map((item) => ({ ...item }));
+    }
+
+    function saveWatchlistToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.WATCHLIST, JSON.stringify(state.watchlist));
+      } catch (e) {
+        console.warn("Failed to save watchlist:", e);
+      }
+    }
+
+    const state = {
+      lang: localStorage.getItem(STORAGE_KEYS.LANG) || "en",
+      cclRate: 1185.00,
+      cclCompra: 1165.00,
+      cclIsLive: false,
+      cclLastUpdated: "--:--",
+      finnhubKey: localStorage.getItem(STORAGE_KEYS.FINNHUB_KEY) || "",
+      feedMode: "fallback",
+      selectedModalSymbol: "AAPL",
+      watchlist: loadSavedWatchlist()
+    };
+
+    function formatARS(value) {
+      return "$ " + Number(value).toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function formatUSD(value) {
+      return "$" + Number(value).toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function calculateCedearARS(usdPrice, cclRate, ratio) {
+      if (!ratio || ratio <= 0) return 0;
+      return (usdPrice * cclRate) / ratio;
+    }
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      const banner = document.getElementById("toast-banner");
+      const text = document.getElementById("toast-message");
+      if (!banner || !text) return;
+      text.textContent = msg;
+      banner.classList.remove("hidden");
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        banner.classList.add("hidden");
+      }, 3200);
+    }
+
+    // =========================================================================
+    // 4. LIVE API FETCHING (DOLARAPI + KEYLESS YAHOO PROXY CHAIN + OPTIONAL FINNHUB)
+    // =========================================================================
+    async function fetchLiveCCL() {
+      try {
+        const res = await fetch("https://dolarapi.com/v1/dolares/contadoconliqui");
+        if (!res.ok) throw new Error("CCL API HTTP error");
+        const data = await res.json();
+        const venta = parseFloat(data.venta || data.promedio || data.compra);
+        const compra = parseFloat(data.compra || venta);
+        if (!isNaN(venta) && venta > 0) {
+          state.cclRate = venta;
+          state.cclCompra = !isNaN(compra) ? compra : venta;
+          state.cclIsLive = true;
+          const now = new Date();
+          state.cclLastUpdated = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        }
+      } catch (err) {
+        console.warn("DolarAPI fallback active:", err);
+        state.cclIsLive = false;
+        if (state.cclLastUpdated === "--:--") {
+          state.cclLastUpdated = "Fallback";
+        }
+      }
+      updateCCLDisplay();
+    }
+
+    function applyManualCCL(val) {
+      const parsed = parseFloat(val);
+      if (!isNaN(parsed) && parsed > 100) {
+        state.cclRate = parsed;
+        state.cclIsLive = false;
+        state.cclLastUpdated = "Manual";
+        updateCCLDisplay();
+        renderWatchlist();
+        if (!document.getElementById("explainer-modal").classList.contains("hidden")) {
+          syncModalWithSelectedTicker();
+        }
+      }
+    }
+
+    function formatYahooSymbol(symbol) {
+      // Yahoo Finance uses hyphens for share classes (e.g., BRK.B -> BRK-B)
+      return symbol.trim().toUpperCase().replace(/\./g, "-");
+    }
+
+    async function fetchSingleYahooQuote(symbol) {
+      const yahooSym = formatYahooSymbol(symbol);
+      const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=1d&range=1d`;
+      const proxyChain = [
+        `https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`,
+        `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`
+      ];
+
+      for (const proxyUrl of proxyChain) {
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 7000);
+          const res = await fetch(proxyUrl, { signal: controller.signal });
+          clearTimeout(timeoutId);
+          if (!res.ok) continue;
+
+          const payload = await res.json();
+          const meta = payload?.chart?.result?.[0]?.meta;
+          if (meta && typeof meta.regularMarketPrice === "number" && meta.regularMarketPrice > 0) {
+            const price = meta.regularMarketPrice;
+            const prevClose = meta.chartPreviousClose || meta.previousClose || price;
+            const changePct = prevClose > 0 ? ((price - prevClose) / prevClose) * 100 : 0;
+            return { price, changePct };
+          }
+        } catch (err) {
+          // Try next proxy in chain
+        }
+      }
+      return null;
+    }
+
+    async function fetchKeylessYahooQuotes() {
+      let successCount = 0;
+      const promises = state.watchlist.map(async (item) => {
+        const quote = await fetchSingleYahooQuote(item.symbol);
+        if (quote) {
+          item.usdPrice = quote.price;
+          item.changePct = quote.changePct;
+          successCount++;
+        }
+      });
+
+      await Promise.all(promises);
+      state.feedMode = successCount > 0 ? "yahoo" : "fallback";
+      saveWatchlistToStorage();
+      updateStockStatusBadge();
+    }
+
+    async function fetchFinnhubQuotes() {
+      if (!state.finnhubKey) {
+        await fetchKeylessYahooQuotes();
+        return;
+      }
+
+      let successCount = 0;
+      const promises = state.watchlist.map(async (item) => {
+        try {
+          const url = `https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(item.symbol)}&token=${encodeURIComponent(state.finnhubKey)}`;
+          const res = await fetch(url);
+          if (!res.ok) return;
+          const quote = await res.json();
+          if (quote && typeof quote.c === "number" && quote.c > 0) {
+            item.usdPrice = quote.c;
+            item.changePct = typeof quote.dp === "number" ? quote.dp : 0;
+            successCount++;
+          }
+        } catch (err) {
+          console.warn(`Failed Finnhub quote for ${item.symbol}:`, err);
+        }
+      });
+
+      await Promise.all(promises);
+      if (successCount > 0) {
+        state.feedMode = "finnhub";
+        saveWatchlistToStorage();
+        updateStockStatusBadge();
+      } else {
+        // Automatically fall back to keyless Yahoo feed if Finnhub key fails
+        await fetchKeylessYahooQuotes();
+      }
+    }
+
+    async function refreshAllData() {
+      const icon = document.getElementById("refresh-icon");
+      icon.classList.add("animate-spin");
+      await fetchLiveCCL();
+      if (state.finnhubKey) {
+        await fetchFinnhubQuotes();
+      } else {
+        await fetchKeylessYahooQuotes();
+      }
+      renderWatchlist();
+      if (!document.getElementById("explainer-modal").classList.contains("hidden")) {
+        syncModalWithSelectedTicker();
+      }
+      setTimeout(() => icon.classList.remove("animate-spin"), 450);
+      showToast(I18N[state.lang].toastRefreshed);
+    }
+
+    function toggleAdvancedApiPanel() {
+      document.getElementById("advanced-api-panel").classList.toggle("hidden");
+    }
+
+    function saveAndConnectFinnhub() {
+      const input = document.getElementById("finnhub-key-input");
+      const key = input.value.trim();
+      if (!key) {
+        showToast(I18N[state.lang].toastInvalidKey);
+        return;
+      }
+      state.finnhubKey = key;
+      localStorage.setItem(STORAGE_KEYS.FINNHUB_KEY, key);
+      document.getElementById("disconnect-api-btn").classList.remove("hidden");
+      showToast(I18N[state.lang].toastKeySaved);
+      refreshAllData();
+    }
+
+    function clearFinnhubKey() {
+      state.finnhubKey = "";
+      localStorage.removeItem(STORAGE_KEYS.FINNHUB_KEY);
+      document.getElementById("finnhub-key-input").value = "";
+      document.getElementById("disconnect-api-btn").classList.add("hidden");
+      refreshAllData();
+    }
+
+    // =========================================================================
+    // 5. UI RENDERING & BILINGUAL UPDATES
+    // =========================================================================
+    function updateCCLDisplay() {
+      const t = I18N[state.lang];
+      document.getElementById("ccl-rate-display").textContent = formatARS(state.cclRate);
+      document.getElementById("ccl-updated-time").textContent = state.cclLastUpdated;
+      document.getElementById("ccl-compra-venta-val").textContent = `${formatARS(state.cclCompra)} / ${formatARS(state.cclRate)}`;
+
+      const badge = document.getElementById("ccl-status-badge");
+      const statusText = document.getElementById("ccl-status-text");
+      if (state.cclIsLive) {
+        badge.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+        statusText.textContent = t.cclLive;
+      } else {
+        badge.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30";
+        statusText.textContent = t.cclFallback;
+      }
+    }
+
+    function updateStockStatusBadge() {
+      const t = I18N[state.lang];
+      const badge = document.getElementById("stock-status-badge");
+      const sourceName = document.getElementById("us-source-name");
+      if (!badge || !sourceName) return;
+
+      if (state.feedMode === "finnhub") {
+        badge.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span><span>${t.stockFinnhubBadge}</span>`;
+        sourceName.textContent = t.usSourceFinnhub;
+      } else if (state.feedMode === "yahoo") {
+        badge.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span><span>${t.stockNoKeyBadge}</span>`;
+        sourceName.textContent = t.usSourceYahoo;
+      } else {
+        badge.className = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30";
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span>${t.stockFallbackBadge}</span>`;
+        sourceName.textContent = t.usSourceFallback;
+      }
+    }
+
+    function populatePresetSelect() {
+      const select = document.getElementById("preset-cedear-select");
+      const existingSymbols = new Set(state.watchlist.map((w) => w.symbol));
+      const placeholder = I18N[state.lang].selectPlaceholder;
+
+      select.innerHTML = `<option value="">${placeholder}</option>`;
+      POPULAR_CEDEARS_CATALOG.forEach((item) => {
+        if (!existingSymbols.has(item.symbol)) {
+          const opt = document.createElement("option");
+          opt.value = item.symbol;
+          opt.textContent = `${item.symbol} — ${item.name} (${item.ratio}:1)`;
+          select.appendChild(opt);
+        }
+      });
+    }
+
+    function renderWatchlist() {
+      const t = I18N[state.lang];
+      const tbody = document.getElementById("watchlist-table-body");
+      const mobileGrid = document.getElementById("watchlist-mobile-grid");
+      document.getElementById("ticker-count-badge").textContent = state.watchlist.length;
+
+      tbody.innerHTML = "";
+      mobileGrid.innerHTML = "";
+
+      state.watchlist.forEach((item) => {
+        const cedearArs = calculateCedearARS(item.usdPrice, state.cclRate, item.ratio);
+        const isPositive = item.changePct >= 0;
+        const changeColor = isPositive ? "text-emerald-400" : "text-rose-400";
+        const changeBg = isPositive ? "bg-emerald-500/10 border-emerald-500/25" : "bg-rose-500/10 border-rose-500/25";
+        const sign = isPositive ? "+" : "";
+
+        // Desktop Table Row
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-slate-800/45 transition-colors cursor-pointer group";
+        tr.onclick = () => openExplainerModal(item.symbol);
+        tr.innerHTML = `
+          <td class="py-4 px-5">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-slate-800 border border-slate-700/80 flex items-center justify-center font-mono font-bold text-xs text-sky-300 group-hover:border-sky-500/50 transition-colors">
+                ${item.symbol}
+              </div>
+              <div>
+                <div class="font-semibold text-white group-hover:text-sky-300 transition-colors">${item.symbol}</div>
+                <div class="text-xs text-slate-400">${item.name}</div>
+              </div>
+            </div>
+          </td>
+          <td class="py-4 px-4 text-center">
+            <span class="inline-block px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700/80 font-mono text-xs font-semibold text-slate-200">
+              ${item.ratio}:1
+            </span>
+          </td>
+          <td class="py-4 px-4 text-right font-mono font-medium text-slate-200">
+            ${formatUSD(item.usdPrice)}
+          </td>
+          <td class="py-4 px-4 text-right">
+            <span class="inline-block px-2 py-0.5 rounded-md border font-mono text-xs font-semibold ${changeBg} ${changeColor}">
+              ${sign}${item.changePct.toFixed(2)}%
+            </span>
+          </td>
+          <td class="py-4 px-4 text-right">
+            <div class="font-mono font-bold text-base text-white">${formatARS(cedearArs)}</div>
+          </td>
+          <td class="py-4 px-5 text-right">
+            <div class="inline-flex items-center gap-1.5">
+              <button
+                onclick="event.stopPropagation(); openExplainerModal('${item.symbol}')"
+                class="px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-xs font-semibold transition-all cursor-pointer"
+              >
+                ${t.btnInspect}
+              </button>
+              ${state.watchlist.length > 1 ? `
+              <button
+                onclick="event.stopPropagation(); removeCedear('${item.symbol}')"
+                class="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-slate-800 transition-colors cursor-pointer"
+                title="Remove"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>` : ""}
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+
+        // Mobile / Tablet Card
+        const card = document.createElement("div");
+        card.className = "glass-card rounded-2xl p-4 space-y-3 transition-all cursor-pointer";
+        card.onclick = () => openExplainerModal(item.symbol);
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center font-mono font-bold text-xs text-sky-300">
+                ${item.symbol}
+              </div>
+              <div>
+                <div class="font-bold text-white text-sm">${item.symbol}</div>
+                <div class="text-xs text-slate-400 truncate max-w-[140px]">${item.name}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="px-2 py-0.5 rounded-lg bg-slate-900 border border-slate-700 font-mono text-xs text-slate-300">
+                ${item.ratio}:1
+              </span>
+              ${state.watchlist.length > 1 ? `
+              <button
+                onclick="event.stopPropagation(); removeCedear('${item.symbol}')"
+                class="p-1.5 rounded-lg bg-slate-900/90 text-slate-400 hover:text-rose-400 border border-slate-700/70 transition-colors cursor-pointer"
+                title="Remove"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>` : ""}
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-800/80 flex items-end justify-between">
+            <div>
+              <div class="text-[11px] text-slate-400">CEDEAR (ARS)</div>
+              <div class="text-lg font-bold font-mono text-white">${formatARS(cedearArs)}</div>
+            </div>
+            <div class="text-right">
+              <div class="text-xs font-mono text-slate-300">${formatUSD(item.usdPrice)}</div>
+              <span class="inline-block mt-0.5 px-1.5 py-0.5 rounded border font-mono text-[11px] font-semibold ${changeBg} ${changeColor}">
+                ${sign}${item.changePct.toFixed(2)}%
+              </span>
+            </div>
+          </div>
+        `;
+        mobileGrid.appendChild(card);
+      });
+    }
+
+    function setLanguage(lang) {
+      state.lang = lang;
+      localStorage.setItem(STORAGE_KEYS.LANG, lang);
+      const t = I18N[lang];
+
+      // Toggle button styles
+      const enBtn = document.getElementById("lang-en-btn");
+      const esBtn = document.getElementById("lang-es-btn");
+      if (lang === "en") {
+        enBtn.className = "px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer bg-sky-500 text-slate-950 shadow";
+        esBtn.className = "px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer text-slate-400 hover:text-white";
+      } else {
+        esBtn.className = "px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer bg-sky-500 text-slate-950 shadow";
+        enBtn.className = "px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer text-slate-400 hover:text-white";
+      }
+
+      // Translate static UI strings
+      document.getElementById("header-subtitle").textContent = t.headerSubtitle;
+      document.getElementById("btn-explainer-label").textContent = t.btnExplainer;
+      document.getElementById("ccl-card-title").textContent = t.cclCardTitle;
+      document.getElementById("ccl-source-label").textContent = t.cclSource;
+      document.getElementById("manual-ccl-label").textContent = t.manualCclLabel;
+      document.getElementById("ccl-compra-venta-label").textContent = t.cclCompraVentaLbl;
+      document.getElementById("watchlist-heading").firstElementChild.textContent = t.watchlistHeading;
+      document.getElementById("watchlist-subheading").textContent = t.watchlistSubheading;
+      document.getElementById("cedear-search-input").placeholder = t.searchPlaceholder;
+      document.getElementById("custom-ticker-toggle-btn").textContent = t.customTickerBtn;
+      document.getElementById("reset-watchlist-btn").textContent = t.resetWatchlistBtn;
+      document.getElementById("lbl-custom-symbol").textContent = t.lblCustomSymbol;
+      document.getElementById("lbl-custom-name").textContent = t.lblCustomName;
+      document.getElementById("lbl-custom-ratio").textContent = t.lblCustomRatio;
+      document.getElementById("btn-save-custom").textContent = t.btnSaveCustom;
+
+      document.getElementById("th-asset").textContent = t.thAsset;
+      document.getElementById("th-ratio").textContent = t.thRatio;
+      document.getElementById("th-us-price").textContent = t.thUsPrice;
+      document.getElementById("th-change").textContent = t.thChange;
+      document.getElementById("th-cedear-ars").textContent = t.thCedearArs;
+      document.getElementById("th-actions").textContent = t.thActions;
+
+      document.getElementById("footer-formula-title").textContent = t.footerFormulaTitle;
+      document.getElementById("footer-formula-desc").innerHTML = t.footerFormulaDesc;
+
+      // Modal translations
+      document.getElementById("modal-title").textContent = t.modalTitle;
+      document.getElementById("modal-subtitle").textContent = t.modalSubtitle;
+      document.getElementById("modal-calc-badge").textContent = t.modalCalcBadge;
+      document.getElementById("eq-lbl-us").textContent = t.eqLblUs;
+      document.getElementById("eq-lbl-ccl").textContent = t.eqLblCcl;
+      document.getElementById("eq-lbl-ratio").textContent = t.eqLblRatio;
+      document.getElementById("eq-lbl-result").textContent = t.eqLblResult;
+      document.getElementById("sim-title").textContent = t.simTitle;
+      document.getElementById("sim-reset-btn").textContent = t.simReset;
+      document.getElementById("sim-ccl-lbl").textContent = t.simCclLbl;
+      document.getElementById("sim-us-lbl").textContent = t.simUsLbl;
+      document.getElementById("imp-ccl-title").textContent = t.impCclTitle;
+      document.getElementById("imp-byma-lbl").textContent = t.impBymaLbl;
+      document.getElementById("imp-ccl-res-lbl").textContent = t.impCclResLbl;
+      document.getElementById("imp-spread-lbl").textContent = t.impSpreadLbl;
+
+      document.getElementById("edu-what-title").textContent = t.eduWhatTitle;
+      document.getElementById("edu-what-body").innerHTML = t.eduWhatBody;
+      document.getElementById("edu-ratio-title").textContent = t.eduRatioTitle;
+      document.getElementById("edu-ratio-body").innerHTML = t.eduRatioBody;
+      document.getElementById("edu-ccl-title").textContent = t.eduCclTitle;
+      document.getElementById("edu-ccl-body").innerHTML = t.eduCclBody;
+      document.getElementById("edu-div-title").textContent = t.eduDivTitle;
+      document.getElementById("edu-div-body").innerHTML = t.eduDivBody;
+
+      updateCCLDisplay();
+      updateStockStatusBadge();
+      renderWatchlist();
+      if (!document.getElementById("explainer-modal").classList.contains("hidden")) {
+        syncModalWithSelectedTicker();
+      }
+    }
+
+    // =========================================================================
+    // 6. WATCHLIST MANAGEMENT
+    // =========================================================================
+    async function addPresetCedear(symbol) {
+      if (!symbol) return;
+      const found = POPULAR_CEDEARS_CATALOG.find((c) => c.symbol === symbol);
+      if (!found) return;
+
+      const newItem = {
+        symbol: found.symbol,
+        name: found.name,
+        ratio: found.ratio,
+        usdPrice: found.fallbackUsd,
+        changePct: found.fallbackChange
+      };
+      state.watchlist.push(newItem);
+      saveWatchlistToStorage();
+      if (state.finnhubKey) {
+        await fetchFinnhubQuotes();
+      } else {
+        const quote = await fetchSingleYahooQuote(newItem.symbol);
+        if (quote) {
+          newItem.usdPrice = quote.price;
+          newItem.changePct = quote.changePct;
+          state.feedMode = "yahoo";
+          saveWatchlistToStorage();
+          updateStockStatusBadge();
+        }
+      }
+      renderWatchlist();
+      showToast(`${found.symbol} — ${I18N[state.lang].toastAdded}`);
+    }
+
+    function toggleCustomTickerForm() {
+      const bar = document.getElementById("custom-ticker-bar");
+      bar.classList.toggle("hidden");
+    }
+
+    async function addCustomCedear() {
+      const symInput = document.getElementById("custom-symbol");
+      const nameInput = document.getElementById("custom-name");
+      const ratioInput = document.getElementById("custom-ratio");
+
+      const symbol = symInput.value.trim().toUpperCase();
+      const name = nameInput.value.trim() || `${symbol} Corp.`;
+      const ratio = parseInt(ratioInput.value, 10);
+
+      if (!symbol || isNaN(ratio) || ratio < 1) {
+        showToast(I18N[state.lang].toastInvalidKey);
+        return;
+      }
+
+      if (state.watchlist.some((w) => w.symbol === symbol)) {
+        symInput.value = "";
+        return;
+      }
+
+      const catalogMatch = POPULAR_CEDEARS_CATALOG.find((c) => c.symbol === symbol);
+      state.watchlist.push({
+        symbol,
+        name: nameInput.value.trim() ? name : (catalogMatch ? catalogMatch.name : `${symbol} Corp.`),
+        ratio,
+        usdPrice: catalogMatch ? catalogMatch.fallbackUsd : 100.00,
+        changePct: catalogMatch ? catalogMatch.fallbackChange : 0.00
+      });
+
+      symInput.value = "";
+      nameInput.value = "";
+      ratioInput.value = "";
+      document.getElementById("custom-ticker-bar").classList.add("hidden");
+      saveWatchlistToStorage();
+
+      if (state.finnhubKey) {
+        await fetchFinnhubQuotes();
+      } else {
+        const added = state.watchlist[state.watchlist.length - 1];
+        const quote = await fetchSingleYahooQuote(added.symbol);
+        if (quote) {
+          added.usdPrice = quote.price;
+          added.changePct = quote.changePct;
+          state.feedMode = "yahoo";
+          saveWatchlistToStorage();
+          updateStockStatusBadge();
+        }
+      }
+      renderWatchlist();
+      showToast(`${symbol} — ${I18N[state.lang].toastAdded}`);
+    }
+
+    function removeCedear(symbol) {
+      if (state.watchlist.length <= 1) return;
+      state.watchlist = state.watchlist.filter((w) => w.symbol !== symbol);
+      saveWatchlistToStorage();
+      renderWatchlist();
+      showToast(`${symbol} — ${I18N[state.lang].toastRemoved}`);
+    }
+
+    async function resetDefaultWatchlist() {
+      state.watchlist = DEFAULT_WATCHLIST.map((item) => ({ ...item }));
+      saveWatchlistToStorage();
+      if (state.finnhubKey) {
+        await fetchFinnhubQuotes();
+      } else {
+        await fetchKeylessYahooQuotes();
+      }
+      renderWatchlist();
+      showToast(I18N[state.lang].toastResetList);
+    }
+
+    // =========================================================================
+    // 7. EXPLAINER MODAL & "WHAT-IF" FORMULA SIMULATOR
+    // =========================================================================
+    function openExplainerModal(symbol) {
+      if (symbol && state.watchlist.some((w) => w.symbol === symbol)) {
+        state.selectedModalSymbol = symbol;
+      } else if (!state.watchlist.some((w) => w.symbol === state.selectedModalSymbol)) {
+        state.selectedModalSymbol = state.watchlist[0]?.symbol || "AAPL";
+      }
+
+      // Populate modal ticker dropdown
+      const select = document.getElementById("modal-ticker-select");
+      select.innerHTML = "";
+      state.watchlist.forEach((item) => {
+        const opt = document.createElement("option");
+        opt.value = item.symbol;
+        opt.textContent = `${item.symbol} (${item.ratio}:1)`;
+        if (item.symbol === state.selectedModalSymbol) opt.selected = true;
+        select.appendChild(opt);
+      });
+
+      syncModalWithSelectedTicker();
+      document.getElementById("explainer-modal").classList.remove("hidden");
+    }
+
+    function closeExplainerModal() {
+      document.getElementById("explainer-modal").classList.add("hidden");
+    }
+
+    function selectModalTicker(symbol) {
+      state.selectedModalSymbol = symbol;
+      syncModalWithSelectedTicker();
+    }
+
+    function syncModalWithSelectedTicker() {
+      const asset = state.watchlist.find((w) => w.symbol === state.selectedModalSymbol) || state.watchlist[0];
+      if (!asset) return;
+
+      document.getElementById("modal-selected-asset").textContent = `${asset.name} (${asset.symbol})`;
+
+      // Set sliders to live values
+      const cclSlider = document.getElementById("sim-ccl-slider");
+      const usSlider = document.getElementById("sim-us-slider");
+
+      cclSlider.min = Math.max(500, Math.floor(state.cclRate * 0.6));
+      cclSlider.max = Math.ceil(state.cclRate * 1.6);
+      cclSlider.value = state.cclRate;
+
+      usSlider.min = Math.max(1, Math.floor(asset.usdPrice * 0.5));
+      usSlider.max = Math.ceil(asset.usdPrice * 1.6);
+      usSlider.step = asset.usdPrice > 500 ? "5" : "0.5";
+      usSlider.value = asset.usdPrice;
+
+      const theoreticalArs = calculateCedearARS(asset.usdPrice, state.cclRate, asset.ratio);
+      document.getElementById("byma-market-input").value = theoreticalArs.toFixed(2);
+
+      renderEquationValues(asset.usdPrice, state.cclRate, asset.ratio);
+      updateImpliedCCL();
+    }
+
+    function updateImpliedCCL() {
+      const asset = state.watchlist.find((w) => w.symbol === state.selectedModalSymbol) || state.watchlist[0];
+      if (!asset) return;
+
+      const t = I18N[state.lang];
+      const bymaArs = parseFloat(document.getElementById("byma-market-input").value);
+      const resEl = document.getElementById("imp-ccl-res-val");
+      const spreadEl = document.getElementById("imp-spread-val");
+
+      if (isNaN(bymaArs) || bymaArs <= 0 || asset.usdPrice <= 0) {
+        resEl.textContent = "--";
+        spreadEl.textContent = "--";
+        return;
+      }
+
+      const impliedCcl = (bymaArs * asset.ratio) / asset.usdPrice;
+      const spreadPct = ((impliedCcl - state.cclRate) / state.cclRate) * 100;
+
+      resEl.textContent = formatARS(impliedCcl);
+
+      if (Math.abs(spreadPct) < 0.05) {
+        spreadEl.className = "text-xs sm:text-sm font-bold font-mono text-slate-200 mt-0.5";
+        spreadEl.textContent = `0.00% (${t.parityWord})`;
+      } else if (spreadPct > 0) {
+        spreadEl.className = "text-xs sm:text-sm font-bold font-mono text-amber-400 mt-0.5";
+        spreadEl.textContent = `+${spreadPct.toFixed(2)}% (${t.premiumWord})`;
+      } else {
+        spreadEl.className = "text-xs sm:text-sm font-bold font-mono text-emerald-400 mt-0.5";
+        spreadEl.textContent = `${spreadPct.toFixed(2)}% (${t.discountWord})`;
+      }
+    }
+
+    function updateSimulator() {
+      const asset = state.watchlist.find((w) => w.symbol === state.selectedModalSymbol) || state.watchlist[0];
+      if (!asset) return;
+
+      const simCcl = parseFloat(document.getElementById("sim-ccl-slider").value);
+      const simUs = parseFloat(document.getElementById("sim-us-slider").value);
+      renderEquationValues(simUs, simCcl, asset.ratio);
+    }
+
+    function resetSimulator() {
+      syncModalWithSelectedTicker();
+    }
+
+    function renderEquationValues(usdPrice, cclRate, ratio) {
+      const arsPrice = calculateCedearARS(usdPrice, cclRate, ratio);
+
+      document.getElementById("eq-val-us").textContent = formatUSD(usdPrice);
+      document.getElementById("eq-val-ccl").textContent = formatARS(cclRate);
+      document.getElementById("eq-val-ratio").textContent = `${ratio}`;
+      document.getElementById("eq-val-result").textContent = `${formatARS(arsPrice)} ARS`;
+
+      document.getElementById("sim-ccl-val").textContent = formatARS(cclRate);
+      document.getElementById("sim-us-val").textContent = formatUSD(usdPrice);
+    }
+
+    // =========================================================================
+    // 8. INITIALIZATION
+    // =========================================================================
+    window.addEventListener("DOMContentLoaded", async () => {
+      setLanguage(state.lang);
+      await fetchLiveCCL();
+      if (state.finnhubKey) {
+        await fetchFinnhubQuotes();
+      } else {
+        await fetchKeylessYahooQuotes();
+      }
+      renderWatchlist();
+
+      // Auto-refresh CCL & quotes every 60 seconds
+      setInterval(async () => {
+        await fetchLiveCCL();
+        if (state.finnhubKey) {
+          await fetchFinnhubQuotes();
+        } else {
+          await fetchKeylessYahooQuotes();
+        }
+        renderWatchlist();
+      }, 60000);
+    });
+  </script>
+</body>
+</html>
