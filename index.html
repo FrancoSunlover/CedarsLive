@@ -31,25 +31,69 @@
       },
     };
   </script>
+
   <style>
     body {
-      background-color: #090d16;
-      color: #f1f5f9;
+      background: linear-gradient(160deg, #e0f2fe 0%, #f0f9ff 45%, #ffffff 100%) !important;
+      color: #0f172a !important;
       font-family: 'Inter', sans-serif;
     }
     .glass-panel {
-      background: rgba(15, 23, 42, 0.72);
+      background: rgba(255, 255, 255, 0.9) !important;
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(51, 65, 85, 0.55);
+      border: 1px solid rgba(125, 211, 252, 0.7) !important;
+      box-shadow: 0 8px 24px -6px rgba(14, 165, 233, 0.14);
     }
     .glass-card {
-      background: linear-gradient(145deg, rgba(30, 41, 59, 0.55), rgba(15, 23, 42, 0.85));
-      border: 1px solid rgba(71, 85, 105, 0.4);
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(240, 249, 255, 0.92)) !important;
+      border: 1px solid rgba(125, 211, 252, 0.7) !important;
+      box-shadow: 0 6px 18px -6px rgba(14, 165, 233, 0.14);
     }
     .glass-card:hover {
-      border-color: rgba(56, 189, 248, 0.45);
-      background: linear-gradient(145deg, rgba(30, 41, 59, 0.8), rgba(15, 23, 42, 0.95));
+      border-color: rgba(14, 165, 233, 0.85) !important;
+      background: linear-gradient(145deg, #ffffff, #e0f2fe) !important;
+    }
+    /* Brighten dark Tailwind backgrounds & borders without touching HTML/JS */
+    .bg-slate-950, .bg-slate-950\/90, .bg-slate-950\/80,
+    .bg-slate-900, .bg-slate-900\/95, .bg-slate-900\/90, .bg-slate-900\/60,
+    .bg-slate-800, .bg-slate-800\/90, .bg-slate-800\/80 {
+      background-color: #f0f9ff !important;
+    }
+    .border-slate-800, .border-slate-800\/80, .border-slate-800\/70,
+    .border-slate-700, .border-slate-700\/80, .border-slate-700\/70 {
+      border-color: #bae6fd !important;
+    }
+    .divide-slate-800\/80 > :not([hidden]) ~ :not([hidden]),
+    .divide-slate-800\/70 > :not([hidden]) ~ :not([hidden]) {
+      border-color: #e0f2fe !important;
+    }
+    /* Flip white/light-gray text to dark navy for contrast on light background */
+    .text-white, .text-slate-100, .text-slate-200 {
+      color: #0f172a !important;
+    }
+    .text-slate-300, .text-slate-400 {
+      color: #475569 !important;
+    }
+    .text-sky-300, .text-sky-400 {
+      color: #0284c7 !important;
+    }
+    .text-emerald-300, .text-emerald-400 {
+      color: #047857 !important;
+    }
+    .text-amber-300 {
+      color: #b45309 !important;
+    }
+    .text-rose-400 {
+      color: #be123c !important;
+    }
+    /* Keep white text on solid sky-500 buttons/icons */
+    .bg-sky-500, .bg-sky-500 *, .from-sky-500, .from-sky-500 * {
+      color: #ffffff !important;
+    }
+    input {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
     }
     /* Custom subtle scrollbars */
     ::-webkit-scrollbar {
@@ -57,17 +101,17 @@
       height: 6px;
     }
     ::-webkit-scrollbar-track {
-      background: #0f172a;
+      background: #e0f2fe;
     }
     ::-webkit-scrollbar-thumb {
-      background: #334155;
+      background: #7dd3fc;
       border-radius: 9999px;
     }
     ::-webkit-scrollbar-thumb:hover {
-      background: #475569;
+      background: #38bdf8;
     }
     input[type="range"] {
-      accent-color: #38bdf8;
+      accent-color: #0ea5e9;
     }
   </style>
 </head>
